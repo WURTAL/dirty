@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "dirtyskin",
+  "version": "${version}",
+  "name": "Dirty Skin",
+  "description": "Dirt on legs and belly, wet look after water, gray dust when hit.",
+  "authors": [],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.example.dirtyskin.DirtySkinMod"]
+  },
+  "depends": {
+    "fabricloader": "*",
+    "minecraft": "*",
+    "fabric-api": "*"
+  }
+}
