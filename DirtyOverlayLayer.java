@@ -10,23 +10,15 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Draws overlay textures over the player's skin (same UV as the skin).
- * There is no tint parameter in this version, so "amount" is shown as 3 texture levels.
+ * Amount (0..1) is shown as 3 texture levels; the color is part of the texture name.
  */
 public class DirtyOverlayLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-    private static final Identifier[] LEGS = levels("dirt_legs");
-    private static final Identifier[] BELLY = levels("dirt_belly");
-    private static final Identifier[] WET = levels("wet");
-    private static final Identifier[] DUST = levels("dust_gray");
-
-    private static Identifier[] levels(String base) {
-        return new Identifier[]{
-                DirtySkinMod.tex(base + "_1"),
-                DirtySkinMod.tex(base + "_2"),
-                DirtySkinMod.tex(base + "_3")
-        };
-    }
+    private static final Map<String, Identifier> CACHE = new ConcurrentHashMap<>();
 
     public DirtyOverlayLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
         super(parent);
@@ -38,19 +30,34 @@ public class DirtyOverlayLayer extends RenderLayer<AvatarRenderState, PlayerMode
         if (state.isInvisible) return;
         SkinState s = DirtySkinMod.STATES.get(state.id);
         if (s == null) return;
+        DirtyConfig c = DirtyConfig.get();
 
-        draw(poseStack, collector, packedLight, state, LEGS, s.legDirt);
-        draw(poseStack, collector, packedLight, state, BELLY, s.bellyDirt);
-        draw(poseStack, collector, packedLight, state, WET, s.wet);
-        draw(poseStack, collector, packedLight, state, DUST, s.dust);
+        if (c.dirt.enabled) {
+            draw(poseStack, collector, packedLight, state, "dirt_legs", c.dirt.color, s.legDirt);
+            draw(poseStack, collector, packedLight, state, "dirt_belly", c.dirt.color, s.bellyDirt);
+        }
+        if (c.chest.enabled) {
+            draw(poseStack, collector, packedLight, state, "dirt_chest", c.chest.color, s.chestDirt);
+        }
+        if (c.stone.enabled) {
+            draw(poseStack, collector, packedLight, state, "stone_dust", c.stone.color, s.stoneDust);
+        }
+        if (c.wet.enabled) {
+            draw(poseStack, collector, packedLight, state, "wet", c.wet.color, s.wet);
+        }
+        if (c.hit.enabled) {
+            draw(poseStack, collector, packedLight, state, "hit_dust", c.hit.color, s.dust);
+        }
     }
 
     private void draw(PoseStack poseStack, SubmitNodeCollector collector, int light,
-                      AvatarRenderState state, Identifier[] levels, float amount) {
+                      AvatarRenderState state, String base, String color, float amount) {
         if (amount < 0.05f) return;
         int level = Math.min(3, (int) Math.ceil(amount * 3f)); // 1..3
+        String name = base + "_" + color + "_" + level;
+        Identifier id = CACHE.computeIfAbsent(name, DirtySkinMod::tex);
         collector.submitModel(this.getParentModel(), state, poseStack,
-                RenderTypes.entityTranslucent(levels[level - 1]),
+                RenderTypes.entityTranslucent(id),
                 light, OverlayTexture.NO_OVERLAY, state.outlineColor);
     }
 }
