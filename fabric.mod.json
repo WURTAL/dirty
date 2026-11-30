@@ -9,6 +9,7 @@
   "entrypoints": {
     "client": ["com.example.dirtyskin.DirtySkinMod"]
   },
+  "mixins": ["dirtyskin.mixins.json"],
   "depends": {
     "fabricloader": "*",
     "minecraft": "*",

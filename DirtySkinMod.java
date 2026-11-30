@@ -2,10 +2,7 @@ package com.example.dirtyskin;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
@@ -25,7 +22,6 @@ public class DirtySkinMod implements ClientModInitializer {
     }
 
     @Override
-    @SuppressWarnings({"rawtypes", "unchecked"})
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.level == null) {
@@ -36,13 +32,7 @@ public class DirtySkinMod implements ClientModInitializer {
                 tick(p);
             }
         });
-
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
-                (entityType, renderer, helper, context) -> {
-                    if (renderer instanceof AvatarRenderer) {
-                        helper.register(new DirtyOverlayLayer((AvatarRenderer) renderer));
-                    }
-                });
+        // The render layer is added by LivingEntityRendererMixin.
     }
 
     private static void tick(AbstractClientPlayer p) {
