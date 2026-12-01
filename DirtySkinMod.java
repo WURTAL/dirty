@@ -35,9 +35,9 @@ public class DirtySkinMod implements ClientModInitializer {
         DirtyConfig.INSTANCE.save(); // makes sure the config file exists
         DirtyCommands.register();
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (openGui && mc.screen == null) {
+            if (openGui && mc.gui.screen() == null) {
                 openGui = false;
-                mc.setScreen(new DirtyConfigScreen(null));
+                mc.gui.setScreen(new DirtyConfigScreen(null));
             }
             if (mc.level == null) {
                 STATES.clear();
