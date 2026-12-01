@@ -1,0 +1,60 @@
+package com.example.dirtyskin.mixin;
+
+import com.example.dirtyskin.BreastOverlays;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.resources.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+/**
+ * Female Gender Mod support: every time the mod draws a breast (and its jacket-layer copy),
+ * we draw the same breast model once more with our dirt / wet / dust textures.
+ * @Pseudo = silently skipped when Female Gender Mod is not installed.
+ */
+@Pseudo
+@Mixin(targets = "com.wildfire.client.render.GenderLayer")
+@SuppressWarnings({"rawtypes", "unchecked"})
+public abstract class FemaleGenderLayerMixin {
+
+    private static final String SUBMIT_ARGS =
+            "submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;"
+                    + "Lcom/mojang/blaze3d/vertex/PoseStack;"
+                    + "Lnet/minecraft/client/renderer/rendertype/RenderType;"
+                    + "IIILnet/minecraft/client/renderer/texture/UvMapping;I)V";
+
+    // the breast itself
+    @Redirect(method = "renderBreast", require = 0,
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;" + SUBMIT_ARGS))
+    private void dirtyskin$breast(SubmitNodeCollector self, Model model, Object state, PoseStack pose,
+                                  RenderType type, int light, int overlay, int tint,
+                                  UvMapping uv, int outline) {
+        self.submitModel(model, state, pose, type, light, overlay, tint, uv, outline);
+        for (Identifier tex : BreastOverlays.textures(state)) {
+            self.submitModel(model, state, pose, RenderTypes.entityTranslucent(tex),
+                    light, overlay, tint, uv, outline);
+        }
+    }
+
+    // the jacket-layer copy of the breast
+    @Redirect(method = "renderBreast", require = 0,
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/OrderedSubmitNodeCollector;" + SUBMIT_ARGS))
+    private void dirtyskin$breastWear(OrderedSubmitNodeCollector self, Model model, Object state, PoseStack pose,
+                                      RenderType type, int light, int overlay, int tint,
+                                      UvMapping uv, int outline) {
+        self.submitModel(model, state, pose, type, light, overlay, tint, uv, outline);
+        for (Identifier tex : BreastOverlays.textures(state)) {
+            self.submitModel(model, state, pose, RenderTypes.entityTranslucent(tex),
+                    light, overlay, tint, uv, outline);
+        }
+    }
+}

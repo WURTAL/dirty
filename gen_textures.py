@@ -60,11 +60,13 @@ def cells_belly(rng):
     return out
 
 def cells_chest(rng):
+    # whole chest area of the skin sheet: base layer y17-27, jacket layer y33-43 (x16-32).
+    # Female Gender Mod's default breast UVs sample exactly this area.
     out = []
-    for ya in (20, 36):
-        for y in range(ya, ya + 5):
-            p = 0.7 - 0.1 * (y - ya)
-            for x in range(20, 28):
+    for ya in (17, 33):
+        for y in range(ya, ya + 10):
+            p = 0.30 + 0.35 * ((y - ya) / 9.0)
+            for x in range(16, 32):
                 out.append((x, y, p))
     return out
 

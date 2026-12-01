@@ -64,8 +64,8 @@ public class DirtySkinMod implements ClientModInitializer {
             if (p.getRandom().nextFloat() < 0.01f) {                // belly: rarely
                 s.bellyDirt = Math.min(1f, s.bellyDirt + 0.05f);
             }
-            if (p.getRandom().nextFloat() < 0.004f) {               // chest: very rarely
-                s.chestDirt = Math.min(1f, s.chestDirt + 0.04f);
+            if (p.getRandom().nextFloat() < 0.01f) {                // chest: rarely
+                s.chestDirt = Math.min(1f, s.chestDirt + 0.05f);
             }
         }
         if (p.isVisuallyCrawling() && dirtyGround) {
