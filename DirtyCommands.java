@@ -6,21 +6,26 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
+import java.util.List;
+
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 /**
- * /dirtyskin on | off
- * /dirtyskin toggle <effect>
- * /dirtyskin color <effect> <color>
+ * /dirtyskin gui                      - settings screen
+ * /dirtyskin on | off                 - whole mod
+ * /dirtyskin toggle <effect>          - dirt, belly, chest, wet, hit, stone, soot
+ * /dirtyskin color <key> <RRGGBB>     - dirt, mud, sand, redsand, stone, soot, wet, hit   (hex without #)
  * /dirtyskin status
- * effects: dirt (legs), belly, chest, wet, hit, stone
  */
 public class DirtyCommands {
+    private static final List<String> HEX_EXAMPLES =
+            List.of("7B6CFF", "6C9BFF", "B05BFF", "6E4E30", "202020");
 
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 dispatcher.register(literal("dirtyskin")
+                        .then(literal("gui").executes(c -> gui(c.getSource())))
                         .then(literal("on").executes(c -> master(c.getSource(), true)))
                         .then(literal("off").executes(c -> master(c.getSource(), false)))
                         .then(literal("status").executes(c -> status(c.getSource())))
@@ -30,17 +35,22 @@ public class DirtyCommands {
                                         .executes(c -> toggle(c.getSource(),
                                                 StringArgumentType.getString(c, "effect")))))
                         .then(literal("color")
-                                .then(argument("effect", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(DirtyConfig.EFFECTS, b))
-                                        .then(argument("color", StringArgumentType.word())
-                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(DirtyConfig.COLORS, b))
+                                .then(argument("key", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(DirtyConfig.COLOR_KEYS, b))
+                                        .then(argument("hex", StringArgumentType.word())
+                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(HEX_EXAMPLES, b))
                                                 .executes(c -> color(c.getSource(),
-                                                        StringArgumentType.getString(c, "effect"),
-                                                        StringArgumentType.getString(c, "color"))))))));
+                                                        StringArgumentType.getString(c, "key"),
+                                                        StringArgumentType.getString(c, "hex"))))))));
     }
 
     private static void say(FabricClientCommandSource src, String msg) {
         src.sendFeedback(Component.literal(msg));
+    }
+
+    private static int gui(FabricClientCommandSource src) {
+        DirtySkinMod.openGui = true;
+        return 1;
     }
 
     private static int master(FabricClientCommandSource src, boolean on) {
@@ -62,28 +72,33 @@ public class DirtyCommands {
         return 1;
     }
 
-    private static int color(FabricClientCommandSource src, String effect, String color) {
-        if (!DirtyConfig.EFFECTS.contains(effect)) {
-            say(src, "Unknown effect. Available: " + String.join(", ", DirtyConfig.EFFECTS));
+    private static int color(FabricClientCommandSource src, String key, String hex) {
+        if (!DirtyConfig.COLOR_KEYS.contains(key)) {
+            say(src, "Unknown color key. Available: " + String.join(", ", DirtyConfig.COLOR_KEYS));
             return 0;
         }
-        if (!DirtyConfig.COLORS.contains(color)) {
-            say(src, "Unknown color. Available: " + String.join(", ", DirtyConfig.COLORS));
+        if (!DirtyConfig.INSTANCE.setColor(key, hex)) {
+            say(src, "Color must be 6 hex digits without #, for example 7B6CFF");
             return 0;
         }
-        DirtyConfig.INSTANCE.colors.put(effect, color);
         DirtyConfig.INSTANCE.save();
-        say(src, effect + " color: " + color);
+        say(src, key + " color: " + DirtyConfig.INSTANCE.colorHex(key));
         return 1;
     }
 
     private static int status(FabricClientCommandSource src) {
         DirtyConfig c = DirtyConfig.INSTANCE;
         say(src, "Dirty Skin: " + (c.enabled ? "ON" : "OFF"));
+        StringBuilder fx = new StringBuilder("Effects: ");
         for (String e : DirtyConfig.EFFECTS) {
-            say(src, "  " + e + ": " + (Boolean.TRUE.equals(c.effects.get(e)) ? "on" : "off")
-                    + ", color " + c.color(e));
+            fx.append(e).append(Boolean.TRUE.equals(c.effects.get(e)) ? "=on " : "=off ");
         }
+        say(src, fx.toString());
+        StringBuilder cl = new StringBuilder("Colors: ");
+        for (String k : DirtyConfig.COLOR_KEYS) {
+            cl.append(k).append('=').append(c.colorHex(k)).append(' ');
+        }
+        say(src, cl.toString());
         return 1;
     }
 }

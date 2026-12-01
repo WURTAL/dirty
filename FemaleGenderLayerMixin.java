@@ -1,6 +1,7 @@
 package com.example.dirtyskin.mixin;
 
 import com.example.dirtyskin.BreastOverlays;
+import com.example.dirtyskin.Overlays;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
@@ -8,7 +9,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.UvMapping;
-import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * Female Gender Mod support: every time the mod draws a breast (and its jacket-layer copy),
- * we draw the same breast model once more with our dirt / wet / dust textures.
+ * we draw the same breast model once more with our overlay textures.
  * @Pseudo = silently skipped when Female Gender Mod is not installed.
  */
 @Pseudo
@@ -38,9 +38,9 @@ public abstract class FemaleGenderLayerMixin {
                                   RenderType type, int light, int overlay, int tint,
                                   UvMapping uv, int outline) {
         self.submitModel(model, state, pose, type, light, overlay, tint, uv, outline);
-        for (Identifier tex : BreastOverlays.textures(state)) {
-            self.submitModel(model, state, pose, RenderTypes.entityTranslucent(tex),
-                    light, overlay, tint, uv, outline);
+        for (Overlays.Overlay o : BreastOverlays.overlays(state)) {
+            self.submitModel(model, state, pose, RenderTypes.entityTranslucent(o.texture()),
+                    light, overlay, dirtyskin$tint(o, tint), uv, outline);
         }
     }
 
@@ -52,9 +52,16 @@ public abstract class FemaleGenderLayerMixin {
                                       RenderType type, int light, int overlay, int tint,
                                       UvMapping uv, int outline) {
         self.submitModel(model, state, pose, type, light, overlay, tint, uv, outline);
-        for (Identifier tex : BreastOverlays.textures(state)) {
-            self.submitModel(model, state, pose, RenderTypes.entityTranslucent(tex),
-                    light, overlay, tint, uv, outline);
+        for (Overlays.Overlay o : BreastOverlays.overlays(state)) {
+            self.submitModel(model, state, pose, RenderTypes.entityTranslucent(o.texture()),
+                    light, overlay, dirtyskin$tint(o, tint), uv, outline);
         }
+    }
+
+    // our color/opacity, multiplied with the original opacity (the mod makes breasts see-through for ghosts)
+    private static int dirtyskin$tint(Overlays.Overlay o, int originalTint) {
+        float origA = (originalTint >>> 24) / 255f;
+        int a = Math.round(Math.max(0f, Math.min(1f, o.alpha() * origA)) * 255f);
+        return (a << 24) | (o.rgb() & 0xFFFFFF);
     }
 }

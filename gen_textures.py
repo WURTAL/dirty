@@ -1,24 +1,11 @@
-# Generates all overlay textures (7 effects x 10 colors x 3 levels) at build time.
-import os, random, struct, zlib
+# Generates gray overlay masks (8 effects x 3 levels) at build time.
+# The game tints them with the colors from the config, so the masks are gray, not colored.
+import math, os, random, struct, zlib
 
 W = H = 64
 OUT = os.path.join("src", "main", "resources", "assets", "dirtyskin", "textures", "entity")
 os.makedirs(OUT, exist_ok=True)
-
-COLORS = {
-    "brown": (110, 78, 48), "black": (38, 38, 42), "gray": (130, 130, 135),
-    "red": (150, 45, 40), "orange": (205, 120, 40), "yellow": (205, 185, 70),
-    "green": (70, 130, 60), "blue": (70, 120, 200), "purple": (130, 70, 170),
-    "pink": (215, 120, 160),
-}
-CAP = 215  # no channel goes above this, so nothing is ever pure white
 LEVELS = (0.35, 0.7, 1.0)
-
-def shade(c, f):
-    return tuple(max(0, min(CAP, int(v * f))) for v in c)
-
-def mix(a, b, t):
-    return tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3))
 
 def new():
     return [[(0, 0, 0, 0)] * W for _ in range(H)]
@@ -35,22 +22,41 @@ def save(img, name):
     with open(os.path.join(OUT, name), "wb") as f:
         f.write(png)
 
-# (x0, y0, x1, y1, bottom_row) of the leg side faces: base layer + outer (pants) layer
+def gray(v):
+    g = max(0, min(255, int(v * 255)))
+    return (g, g, g)
+
+class Noise:
+    def __init__(self, seed):
+        r = random.Random(seed)
+        self.g = [[r.random() for _ in range(40)] for _ in range(40)]
+    def at(self, x, y, s):
+        fx, fy = x / s, y / s
+        x0, y0 = int(math.floor(fx)), int(math.floor(fy))
+        tx, ty = fx - x0, fy - y0
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        g = self.g
+        a = g[y0 % 40][x0 % 40]; b = g[y0 % 40][(x0 + 1) % 40]
+        c = g[(y0 + 1) % 40][x0 % 40]; d = g[(y0 + 1) % 40][(x0 + 1) % 40]
+        return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
+    def fbm(self, x, y):
+        return 0.55 * self.at(x, y, 6.0) + 0.3 * self.at(x + 17, y + 9, 3.0) + 0.15 * self.at(x + 5, y + 31, 1.6)
+
+# leg side faces: base layer + outer (pants) layer; last item = bottom row of the face
 LEG_FACES = [(0, 20, 16, 32, 31), (0, 36, 16, 48, 47), (16, 52, 32, 64, 63), (0, 52, 16, 64, 63)]
-# whole 16x16 leg blocks (for wet legs)
 LEG_BLOCKS = [(0, 16, 16, 32), (0, 32, 16, 48), (16, 48, 32, 64), (0, 48, 16, 64)]
 
-def cells_legs(rng):
+def cells_legs():
     out = []
     for (x0, y0, x1, y1, bottom) in LEG_FACES:
         for y in range(y0, y1):
             t = (bottom - y) / 11.0
-            p = max(0.0, 0.95 - t * 1.0)
+            p = max(0.0, 0.95 - t)
             for x in range(x0, x1):
                 out.append((x, y, p))
     return out
 
-def cells_belly(rng):
+def cells_belly():
     out = []
     for ya in (20, 36):
         for y in range(ya, ya + 12):
@@ -59,9 +65,8 @@ def cells_belly(rng):
                 out.append((x, y, p))
     return out
 
-def cells_chest(rng):
-    # whole chest area of the skin sheet: base layer y17-27, jacket layer y33-43 (x16-32).
-    # Female Gender Mod's default breast UVs sample exactly this area.
+def cells_chest():
+    # whole chest area of the skin sheet (also where Female Gender Mod's default breast UVs sample)
     out = []
     for ya in (17, 33):
         for y in range(ya, ya + 10):
@@ -70,7 +75,7 @@ def cells_chest(rng):
                 out.append((x, y, p))
     return out
 
-def cells_stone(rng):
+def cells_stone():
     out = []
     for (x0, y0, x1, y1, bottom) in LEG_FACES:
         for y in range(y0, y1):
@@ -81,54 +86,59 @@ def cells_stone(rng):
                     out.append((x, y, p))
     return out
 
-def cells_dust(rng):
+def cells_dust():
     return [(x, y, 0.22) for y in range(H) for x in range(W)]
 
-# name, cell function, seed, shade factors, alpha range
-EFFECTS = [
-    ("legs",  cells_legs,  11, [0.83, 1.0, 0.69, 1.14], (200, 240)),
-    ("belly", cells_belly, 12, [0.83, 1.0, 0.69, 1.14], (190, 235)),
-    ("chest", cells_chest, 13, [0.83, 1.0, 0.69, 1.14], (190, 235)),
-    ("stone", cells_stone, 14, [1.1, 1.25, 1.4, 1.5],   (90, 140)),
-    ("dust",  cells_dust,  15, [0.95, 1.1, 1.25, 1.4],  (110, 170)),
+# name, cells, seed, brightness range of the mask, alpha range
+SPECKLE = [
+    ("legs",  cells_legs,  11, (0.70, 1.0),  (200, 240)),
+    ("belly", cells_belly, 12, (0.70, 1.0),  (190, 235)),
+    ("chest", cells_chest, 13, (0.70, 1.0),  (190, 235)),
+    ("stone", cells_stone, 14, (0.85, 1.0),  (90, 140)),
+    ("dust",  cells_dust,  15, (0.80, 1.0),  (110, 170)),
 ]
-
-for (name, fn, seed, factors, (a0, a1)) in EFFECTS:
+for (name, fn, seed, (b0, b1), (a0, a1)) in SPECKLE:
     rng = random.Random(seed)
-    cells = []
-    for (x, y, p) in fn(rng):
-        cells.append((x, y, p, rng.random(), rng.randrange(len(factors)), rng.randint(a0, a1)))
-    for cname, base in COLORS.items():
-        for lvl, k in enumerate(LEVELS, 1):
-            img = new()
-            for (x, y, p, r, si, a) in cells:
-                if r < p * k:
-                    img[y][x] = (*shade(base, factors[si]), a)
-            save(img, f"{name}_{cname}_{lvl}.png")
+    cells = [(x, y, p, rng.random(), rng.uniform(b0, b1), rng.randint(a0, a1)) for (x, y, p) in fn()]
+    for lvl, k in enumerate(LEVELS, 1):
+        img = new()
+        for (x, y, p, r, b, a) in cells:
+            if r < p * k:
+                img[y][x] = (*gray(b), a)
+        save(img, f"{name}_{lvl}.png")
 
-# ---- wet: faint dark haze + small droplets with short runs (not a flat color gradient) ----
+# wet: faint dark haze + small bright droplets with short runs
 def in_blocks(x, y):
     return any(x0 <= x < x1 and y0 <= y < y1 for (x0, y0, x1, y1) in LEG_BLOCKS)
 
-HAZE = (14, 22, 32)
+HAZE = (22, 36, 50)
 DROPS = (0.04, 0.09, 0.16)
 for region in ("wetlegs", "wetbody"):
     rng = random.Random(21 if region == "wetlegs" else 22)
     want_legs = region == "wetlegs"
     pts = [(x, y) for y in range(H) for x in range(W) if in_blocks(x, y) == want_legs]
     rolls = {pt: rng.random() for pt in pts}
-    for cname, base in COLORS.items():
-        dark = shade(base, 0.35)
-        light = tuple(min(CAP, v) for v in mix(base, (225, 232, 245), 0.55))
-        for lvl in (1, 2, 3):
-            img = new()
-            for (x, y) in pts:
-                img[y][x] = (*dark, HAZE[lvl - 1])
-            for (x, y) in pts:
-                if rolls[(x, y)] < DROPS[lvl - 1]:
-                    img[y][x] = (*light, 135)
-                    if (x, y + 1) in rolls and rolls[(x, y + 1)] >= DROPS[lvl - 1]:
-                        img[y + 1][x] = (*light, 70)
-            save(img, f"{region}_{cname}_{lvl}.png")
+    for lvl in (1, 2, 3):
+        img = new()
+        for (x, y) in pts:
+            img[y][x] = (*gray(0.30), HAZE[lvl - 1])
+        for (x, y) in pts:
+            if rolls[(x, y)] < DROPS[lvl - 1]:
+                img[y][x] = (*gray(1.0), 135)
+                if (x, y + 1) in rolls and rolls[(x, y + 1)] >= DROPS[lvl - 1]:
+                    img[y + 1][x] = (*gray(1.0), 70)
+        save(img, f"{region}_{lvl}.png")
+
+# soot: smudgy patches over the whole body
+N = Noise(31)
+rng = random.Random(32)
+shade = {(x, y): rng.uniform(0.55, 1.0) for y in range(H) for x in range(W)}
+for lvl, thr in ((1, 0.60), (2, 0.50), (3, 0.40)):
+    img = new()
+    for y in range(H):
+        for x in range(W):
+            if N.fbm(x, y) > thr:
+                img[y][x] = (*gray(shade[(x, y)]), 190)
+    save(img, f"soot_{lvl}.png")
 
 print("textures:", len(os.listdir(OUT)))
