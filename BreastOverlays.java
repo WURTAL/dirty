@@ -1,6 +1,6 @@
 package com.example.dirtyskin;
 
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -12,10 +12,10 @@ public final class BreastOverlays {
     }
 
     public static List<Identifier> textures(Object state) {
-        if (!(state instanceof EntityRenderState es)) return List.of();
+        if (!(state instanceof AvatarRenderState av)) return List.of();
         DirtyConfig c = DirtyConfig.INSTANCE;
         if (!c.enabled) return List.of();
-        SkinState s = DirtySkinMod.STATES.get(es.id);
+        SkinState s = DirtySkinMod.STATES.get(av.id);
         if (s == null) return List.of();
 
         List<Identifier> out = new ArrayList<>(3);
