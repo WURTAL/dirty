@@ -5,9 +5,9 @@ public class SkinState {
     public float legDirt;
     public float bellyDirt;
     public float chestDirt;
-    public float stoneDust;
-    public float wet;
-    public float dust;
-    public int lastHurtTime;
-    public boolean wasInWater;
+    public float wetLegs;
+    public float wetBody;
+    public float dust;       // gray dust after taking damage
+    public float stoneDust;  // light dust on legs from stone
+    public float lastHealth = -1f;
 }

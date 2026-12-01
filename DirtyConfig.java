@@ -4,105 +4,70 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
-import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-/** Settings saved to config/dirtyskin.json. Change them in game with /dirtyskin. */
+/** Settings, stored in .minecraft/config/dirtyskin.json. Also changed by /dirtyskin commands. */
 public class DirtyConfig {
+    public static final List<String> EFFECTS = List.of("dirt", "belly", "chest", "wet", "hit", "stone");
     public static final List<String> COLORS = List.of(
-            "brown", "gray", "dark_gray", "black", "red",
-            "orange", "green", "blue", "yellow", "purple");
+            "brown", "black", "gray", "red", "orange", "yellow", "green", "blue", "purple", "pink");
 
-    public static final List<String> EFFECTS = List.of("dirt", "chest", "stone", "wet", "hit");
-
-    public static class Effect {
-        public boolean enabled = true;
-        public String color = "gray";
-
-        public Effect() {}
-
-        public Effect(String color) {
-            this.color = color;
-        }
-    }
-
-    public Effect dirt = new Effect("brown");   // legs + belly
-    public Effect chest = new Effect("brown");  // chest area of the torso (uses the dirt color)
-    public Effect stone = new Effect("gray");   // light dust on legs from stone / cobblestone
-    public Effect wet = new Effect("blue");     // wet look after water
-    public Effect hit = new Effect("gray");     // dust when taking damage
+    private static final Map<String, String> DEFAULT_COLORS = Map.of(
+            "dirt", "brown", "belly", "brown", "chest", "brown",
+            "wet", "blue", "hit", "gray", "stone", "gray");
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static DirtyConfig instance;
 
-    public static DirtyConfig get() {
-        if (instance == null) load();
-        return instance;
-    }
+    public boolean enabled = true;
+    public Map<String, Boolean> effects = new LinkedHashMap<>();
+    public Map<String, String> colors = new LinkedHashMap<>();
 
-    private static Path file() {
+    public static final DirtyConfig INSTANCE = load();
+
+    private static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve("dirtyskin.json");
     }
 
-    public static void load() {
+    private static DirtyConfig load() {
         DirtyConfig c = null;
         try {
-            Path f = file();
-            if (Files.exists(f)) {
-                try (Reader r = Files.newBufferedReader(f)) {
-                    c = GSON.fromJson(r, DirtyConfig.class);
-                }
+            if (Files.exists(path())) {
+                c = GSON.fromJson(Files.readString(path()), DirtyConfig.class);
             }
         } catch (Exception ignored) {
         }
         if (c == null) c = new DirtyConfig();
         c.fix();
-        instance = c;
-        save();
+        c.save();
+        return c;
     }
 
-    public static void save() {
+    private void fix() {
+        if (effects == null) effects = new LinkedHashMap<>();
+        if (colors == null) colors = new LinkedHashMap<>();
+        for (String e : EFFECTS) {
+            effects.putIfAbsent(e, true);
+            String col = colors.get(e);
+            if (col == null || !COLORS.contains(col)) colors.put(e, DEFAULT_COLORS.get(e));
+        }
+    }
+
+    public void save() {
         try {
-            try (Writer w = Files.newBufferedWriter(file())) {
-                GSON.toJson(get(), w);
-            }
+            Files.writeString(path(), GSON.toJson(this));
         } catch (Exception ignored) {
         }
     }
 
-    /** Replace missing / unknown values with defaults. */
-    private void fix() {
-        if (dirt == null) dirt = new Effect("brown");
-        if (chest == null) chest = new Effect("brown");
-        if (stone == null) stone = new Effect("gray");
-        if (wet == null) wet = new Effect("blue");
-        if (hit == null) hit = new Effect("gray");
-        if (!COLORS.contains(dirt.color)) dirt.color = "brown";
-        if (!COLORS.contains(chest.color)) chest.color = dirt.color;
-        if (!COLORS.contains(stone.color)) stone.color = "gray";
-        if (!COLORS.contains(wet.color)) wet.color = "blue";
-        if (!COLORS.contains(hit.color)) hit.color = "gray";
+    public boolean on(String effect) {
+        return enabled && Boolean.TRUE.equals(effects.get(effect));
     }
 
-    public Effect byName(String name) {
-        return switch (name) {
-            case "dirt" -> dirt;
-            case "chest" -> chest;
-            case "stone" -> stone;
-            case "wet" -> wet;
-            case "hit" -> hit;
-            default -> null;
-        };
-    }
-
-    public void reset() {
-        dirt = new Effect("brown");
-        chest = new Effect("brown");
-        stone = new Effect("gray");
-        wet = new Effect("blue");
-        hit = new Effect("gray");
+    public String color(String effect) {
+        return colors.getOrDefault(effect, DEFAULT_COLORS.get(effect));
     }
 }
