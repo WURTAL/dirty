@@ -32,8 +32,8 @@ public class DirtyConfigScreen extends Screen {
     protected void init() {
         DirtyConfig c = DirtyConfig.INSTANCE;
         int cx = this.width / 2;
-        int rowH = 17;
-        int top = 26;
+        int rowH = 15;
+        int top = 24;
 
         this.addRenderableWidget(new StringWidget(cx - 100, 8, 200, 12, this.title, this.font));
 
@@ -43,7 +43,7 @@ public class DirtyConfigScreen extends Screen {
             c.enabled = !c.enabled;
             c.save();
             b.setMessage(onOff("Mod", c.enabled));
-        }).bounds(cx - 150, y, 140, 16).build();
+        }).bounds(cx - 150, y, 140, 14).build();
         this.addRenderableWidget(master);
         y += rowH;
 
@@ -53,7 +53,7 @@ public class DirtyConfigScreen extends Screen {
                 c.effects.put(effect, now);
                 c.save();
                 b.setMessage(onOff(effect, now));
-            }).bounds(cx - 150, y, 140, 16).build();
+            }).bounds(cx - 150, y, 140, 14).build();
             this.addRenderableWidget(btn);
             y += rowH;
         }
@@ -61,10 +61,10 @@ public class DirtyConfigScreen extends Screen {
         // ---- right column: colors ----
         int cy = top;
         for (String key : DirtyConfig.COLOR_KEYS) {
-            this.addRenderableWidget(new StringWidget(cx + 5, cy + 3, 50, 12, Component.literal(key), this.font));
+            this.addRenderableWidget(new StringWidget(cx + 5, cy + 2, 50, 12, Component.literal(key), this.font));
 
-            StringWidget preview = new StringWidget(cx + 112, cy + 3, 32, 12, swatch(c.colorRgb(key)), this.font);
-            EditBox box = new EditBox(this.font, cx + 58, cy, 50, 14, Component.literal(key));
+            StringWidget preview = new StringWidget(cx + 112, cy + 2, 32, 12, swatch(c.colorRgb(key)), this.font);
+            EditBox box = new EditBox(this.font, cx + 58, cy, 50, 13, Component.literal(key));
             box.setMaxLength(6);
             box.setValue(c.colorHex(key));
             box.setResponder(text -> {
@@ -86,12 +86,12 @@ public class DirtyConfigScreen extends Screen {
                 c.applyStyle(st);
                 c.save();
                 this.minecraft.gui.setScreen(new DirtyConfigScreen(this.parent));
-            }).bounds(bx, this.height - 46, 98, 16).build());
+            }).bounds(bx, this.height - 44, 98, 14).build());
             bx += 101;
         }
 
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
-                .bounds(cx - 50, this.height - 24, 100, 18).build());
+                .bounds(cx - 50, this.height - 22, 100, 16).build());
     }
 
     @Override

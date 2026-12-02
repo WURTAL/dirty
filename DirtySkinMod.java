@@ -16,6 +16,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -108,6 +109,23 @@ public class DirtySkinMod implements ClientModInitializer {
             return Overlays.lerp(rgb, 0x5F7F32, 0.35f);
         }
         return rgb;
+    }
+
+    private static boolean isColdBiome(AbstractClientPlayer p) {
+        Holder<Biome> b = p.level().getBiome(p.blockPosition());
+        return b.is(Biomes.SNOWY_PLAINS) || b.is(Biomes.ICE_SPIKES) || b.is(Biomes.SNOWY_TAIGA)
+                || b.is(Biomes.SNOWY_SLOPES) || b.is(Biomes.FROZEN_PEAKS) || b.is(Biomes.JAGGED_PEAKS)
+                || b.is(Biomes.GROVE) || b.is(Biomes.FROZEN_RIVER) || b.is(Biomes.FROZEN_OCEAN)
+                || b.is(Biomes.DEEP_FROZEN_OCEAN) || b.is(Biomes.SNOWY_BEACH);
+    }
+
+    /** A small puff of steam in front of the face. */
+    private static void spawnBreath(AbstractClientPlayer p) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 look = p.getLookAngle();
+        p.level().addParticle(ParticleTypes.CLOUD,
+                eye.x + look.x * 0.45, eye.y - 0.2 + look.y * 0.45, eye.z + look.z * 0.45,
+                look.x * 0.03, 0.015, look.z * 0.03);
     }
 
     private static void spawnBlood(AbstractClientPlayer p, int count) {
@@ -271,6 +289,23 @@ public class DirtySkinMod implements ClientModInitializer {
             }
         }
         s.wasInWater = inWater;
+
+        // --- COLD biome check, once a second ---
+        if ((p.tickCount + s.animSeed) % 20 == 0) s.cold = isColdBiome(p);
+
+        // --- SWEAT: builds up while sprinting (slower in the cold), then dries ---
+        if (p.isSprinting() && !inWater) {
+            s.sweat = Math.min(1f, s.sweat + 0.0025f * gain * (s.cold ? 0.5f : 1f));
+        }
+        s.sweat = Math.max(0f, s.sweat - 0.0007f * dry);
+        if (inWater) s.sweat = Math.max(0f, s.sweat - 0.01f);
+
+        // --- BREATH: a puff of steam in the cold, more often when running or sweaty ---
+        if (s.cold && !inWater && cfg.on("breath")) {
+            int period = p.isSprinting() ? 24 : 64;
+            if (s.sweat > 0.5f) period = Math.min(period, 32);
+            if ((p.tickCount + s.animSeed) % period == 0) spawnBreath(p);
+        }
 
         // --- HIT: dust + blood, strength depends on how much health was lost ---
         float hp = p.getHealth();

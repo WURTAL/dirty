@@ -18,6 +18,8 @@ public class SkinState {
     }
 
     public final java.util.ArrayList<Wound> wounds = new java.util.ArrayList<>();
+    public float sweat;      // after running, dries slowly
+    public boolean cold;     // standing in a cold (snowy / frozen) biome, checked once a second
     public float lastHealth = -1f;
 
     public int animSeed;     // keeps animations of different players out of sync

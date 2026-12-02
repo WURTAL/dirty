@@ -1,7 +1,7 @@
 # Generates gray overlay masks at build time.
 # The game tints them with the colors from the config, so the masks are gray, not colored.
 # Static: legs, belly, chest, stone, dust, soot (3 levels each).
-# Animated (4 frames, droplets run down): wetlegs, wetbody (3 levels x 4 frames).
+# Animated (4 frames, droplets run down): wetlegs, wetbody, sweat (3 levels x 4 frames).
 # Blood: the 11 blood masks from Adaptive Skin Weathering (LGPL-3.0-or-later), written unchanged.
 import math, os, random, struct, zlib
 
@@ -146,6 +146,32 @@ for lvl, thr in ((1, 0.60), (2, 0.50), (3, 0.40)):
             if N.fbm(x, y) > thr:
                 img[y][x] = (*gray(shade[(x, y)]), 190)
     save(img, f"soot_{lvl}.png")
+
+# ---- sweat (animated): light sheen + small droplets running down; torso, arms and legs, no head ----
+SWEAT_RECTS = [(16, 16, 40, 48), (40, 16, 56, 48), (32, 48, 48, 64), (48, 48, 64, 64),
+               (0, 16, 16, 48), (16, 48, 32, 64), (0, 48, 16, 64)]
+def in_sweat(x, y):
+    return any(x0 <= x < x1 and y0 <= y < y1 for (x0, y0, x1, y1) in SWEAT_RECTS)
+
+SHEEN = (10, 18, 26)
+SDROPS = (0.03, 0.06, 0.10)
+rng = random.Random(51)
+spts = [(x, y) for y in range(H) for x in range(W) if in_sweat(x, y)]
+sset = set(spts)
+srolls = {pt: rng.random() for pt in spts}
+for lvl in (1, 2, 3):
+    for f in range(4):
+        img = new()
+        for (x, y) in spts:
+            img[y][x] = (*gray(0.85), SHEEN[lvl - 1])
+        for (x, y) in spts:
+            if srolls[(x, y)] < SDROPS[lvl - 1]:
+                yy = y + f
+                if (x, yy) in sset:
+                    img[yy][x] = (*gray(1.0), 120)
+                    if f > 0 and (x, yy - 1) in sset:
+                        img[yy - 1][x] = (*gray(1.0), 60)
+        save(img, f"sweat_{lvl}_f{f}.png")
 
 # ---- blood: masks from Adaptive Skin Weathering by blagoslav (LGPL-3.0-or-later) ----
 # https://modrinth.com/mod/adaptive-skin-weathering

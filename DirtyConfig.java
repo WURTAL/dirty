@@ -19,26 +19,33 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class DirtyConfig {
     public static final List<String> EFFECTS = List.of(
-            "dirt", "belly", "chest", "wet", "hit", "stone", "soot", "blood", "particles", "sounds");
+            "dirt", "belly", "chest", "wet", "hit", "stone", "soot", "blood", "sweat",
+            "breath", "particles", "sounds");
     public static final List<String> COLOR_KEYS = List.of(
-            "dirt", "mud", "sand", "redsand", "stone", "soot", "wet", "hit", "blood", "blooddry");
+            "dirt", "mud", "sand", "redsand", "stone", "soot", "wet", "hit", "blood", "blooddry", "sweat");
     public static final List<String> STYLES = List.of("realistic", "cartoon", "grime");
 
-    private static final Map<String, String> DEFAULT_COLORS = Map.of(
+    private static Map<String, String> palette(String... kv) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) m.put(kv[i], kv[i + 1]);
+        return m;
+    }
+
+    private static final Map<String, String> DEFAULT_COLORS = palette(
             "dirt", "6E4E30", "mud", "4B3B2B", "sand", "CDB97A", "redsand", "BE6B3C",
             "stone", "9A9AA0", "soot", "202020", "wet", "5A8CD8", "hit", "8C8C92",
-            "blood", "A01616", "blooddry", "4A1B14");
+            "blood", "A01616", "blooddry", "4A1B14", "sweat", "C5D9E8");
 
     private static final Map<String, Map<String, String>> STYLE_COLORS = Map.of(
             "realistic", DEFAULT_COLORS,
-            "cartoon", Map.of(
+            "cartoon", palette(
                     "dirt", "C9884B", "mud", "A86F3A", "sand", "F0D77A", "redsand", "E07A3F",
                     "stone", "B9B9C2", "soot", "3A3A44", "wet", "4FC3F7", "hit", "B0A0FF",
-                    "blood", "E53935", "blooddry", "A12A2A"),
-            "grime", Map.of(
+                    "blood", "E53935", "blooddry", "A12A2A", "sweat", "A8E6FF"),
+            "grime", palette(
                     "dirt", "4A3320", "mud", "2F241A", "sand", "A8946B", "redsand", "8F4F2C",
                     "stone", "6F6F76", "soot", "111111", "wet", "3E6A9E", "hit", "6A6A70",
-                    "blood", "7E1010", "blooddry", "2E0D0B"));
+                    "blood", "7E1010", "blooddry", "2E0D0B", "sweat", "9FB4C4"));
 
     public static final int MAX_CHANNEL = 215;
 
