@@ -18,21 +18,34 @@ import java.util.concurrent.ConcurrentHashMap;
  * Colors are hex codes like "7B6CFF". Every color channel is capped at 215 (no pure white).
  */
 public class DirtyConfig {
-    public static final List<String> EFFECTS =
-            List.of("dirt", "belly", "chest", "wet", "hit", "stone", "soot", "blood", "particles");
-    public static final List<String> COLOR_KEYS =
-            List.of("dirt", "mud", "sand", "redsand", "stone", "soot", "wet", "hit", "blood", "blooddry");
+    public static final List<String> EFFECTS = List.of(
+            "dirt", "belly", "chest", "wet", "hit", "stone", "soot", "blood", "particles", "sounds");
+    public static final List<String> COLOR_KEYS = List.of(
+            "dirt", "mud", "sand", "redsand", "stone", "soot", "wet", "hit", "blood", "blooddry");
+    public static final List<String> STYLES = List.of("realistic", "cartoon", "grime");
 
     private static final Map<String, String> DEFAULT_COLORS = Map.of(
             "dirt", "6E4E30", "mud", "4B3B2B", "sand", "CDB97A", "redsand", "BE6B3C",
             "stone", "9A9AA0", "soot", "202020", "wet", "5A8CD8", "hit", "8C8C92",
             "blood", "A01616", "blooddry", "4A1B14");
 
+    private static final Map<String, Map<String, String>> STYLE_COLORS = Map.of(
+            "realistic", DEFAULT_COLORS,
+            "cartoon", Map.of(
+                    "dirt", "C9884B", "mud", "A86F3A", "sand", "F0D77A", "redsand", "E07A3F",
+                    "stone", "B9B9C2", "soot", "3A3A44", "wet", "4FC3F7", "hit", "B0A0FF",
+                    "blood", "E53935", "blooddry", "A12A2A"),
+            "grime", Map.of(
+                    "dirt", "4A3320", "mud", "2F241A", "sand", "A8946B", "redsand", "8F4F2C",
+                    "stone", "6F6F76", "soot", "111111", "wet", "3E6A9E", "hit", "6A6A70",
+                    "blood", "7E1010", "blooddry", "2E0D0B"));
+
     public static final int MAX_CHANNEL = 215;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public boolean enabled = true;
+    public String style = "realistic";
     public Map<String, Boolean> effects = new LinkedHashMap<>();
     public Map<String, String> colors = new LinkedHashMap<>();
     private transient Map<String, Integer> parsed = new ConcurrentHashMap<>();
@@ -61,6 +74,7 @@ public class DirtyConfig {
         if (effects == null) effects = new LinkedHashMap<>();
         if (colors == null) colors = new LinkedHashMap<>();
         if (parsed == null) parsed = new ConcurrentHashMap<>();
+        if (style == null || !STYLES.contains(style)) style = "realistic";
         for (String e : EFFECTS) {
             effects.putIfAbsent(e, true);
         }
@@ -82,6 +96,44 @@ public class DirtyConfig {
         }
     }
 
+    // ---------- styles ----------
+    /** Sets the style: replaces all colors with the style's palette and changes the speeds. */
+    public void applyStyle(String name) {
+        if (!STYLES.contains(name)) return;
+        style = name;
+        colors.putAll(STYLE_COLORS.get(name));
+        parsed.clear();
+    }
+
+    /** How fast dirt builds up. */
+    public float gainMul() {
+        if ("cartoon".equals(style)) return 2.0f;
+        if ("grime".equals(style)) return 2.5f;
+        return 1.0f;
+    }
+
+    /** How fast dirt, dust and soot fade away. */
+    public float decayMul() {
+        if ("cartoon".equals(style)) return 3.0f;
+        if ("grime".equals(style)) return 0.25f;
+        return 1.0f;
+    }
+
+    /** How fast the wet look dries. */
+    public float dryMul() {
+        if ("cartoon".equals(style)) return 2.0f;
+        if ("grime".equals(style)) return 0.5f;
+        return 1.0f;
+    }
+
+    /** How fast dried blood fades. */
+    public float bloodFadeMul() {
+        if ("cartoon".equals(style)) return 3.0f;
+        if ("grime".equals(style)) return 0.4f;
+        return 1.0f;
+    }
+
+    // ---------- colors ----------
     public static boolean isHex(String s) {
         return s != null && s.matches("#?[0-9a-fA-F]{6}");
     }

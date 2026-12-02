@@ -8,8 +8,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
 /**
- * Simple settings screen, opened with /dirtyskin gui.
- * Left: on/off buttons. Right: color hex codes (type 6 hex digits, for example 7B6CFF).
+ * Settings screen, opened with /dirtyskin gui.
+ * Left: on/off buttons. Right: color hex codes (6 hex digits, for example 7B6CFF).
+ * Bottom: styles (a style replaces all colors with its palette and changes the speeds).
  */
 public class DirtyConfigScreen extends Screen {
     private final Screen parent;
@@ -31,10 +32,10 @@ public class DirtyConfigScreen extends Screen {
     protected void init() {
         DirtyConfig c = DirtyConfig.INSTANCE;
         int cx = this.width / 2;
-        int rowH = 19;
-        int top = 28;
+        int rowH = 17;
+        int top = 26;
 
-        this.addRenderableWidget(new StringWidget(cx - 100, 10, 200, 12, this.title, this.font));
+        this.addRenderableWidget(new StringWidget(cx - 100, 8, 200, 12, this.title, this.font));
 
         // ---- left column: toggles ----
         int y = top;
@@ -42,7 +43,7 @@ public class DirtyConfigScreen extends Screen {
             c.enabled = !c.enabled;
             c.save();
             b.setMessage(onOff("Mod", c.enabled));
-        }).bounds(cx - 150, y, 140, 20).build();
+        }).bounds(cx - 150, y, 140, 16).build();
         this.addRenderableWidget(master);
         y += rowH;
 
@@ -52,7 +53,7 @@ public class DirtyConfigScreen extends Screen {
                 c.effects.put(effect, now);
                 c.save();
                 b.setMessage(onOff(effect, now));
-            }).bounds(cx - 150, y, 140, 20).build();
+            }).bounds(cx - 150, y, 140, 16).build();
             this.addRenderableWidget(btn);
             y += rowH;
         }
@@ -60,10 +61,10 @@ public class DirtyConfigScreen extends Screen {
         // ---- right column: colors ----
         int cy = top;
         for (String key : DirtyConfig.COLOR_KEYS) {
-            this.addRenderableWidget(new StringWidget(cx + 5, cy + 6, 50, 12, Component.literal(key), this.font));
+            this.addRenderableWidget(new StringWidget(cx + 5, cy + 3, 50, 12, Component.literal(key), this.font));
 
-            StringWidget preview = new StringWidget(cx + 112, cy + 6, 32, 12, swatch(c.colorRgb(key)), this.font);
-            EditBox box = new EditBox(this.font, cx + 58, cy, 50, 18, Component.literal(key));
+            StringWidget preview = new StringWidget(cx + 112, cy + 3, 32, 12, swatch(c.colorRgb(key)), this.font);
+            EditBox box = new EditBox(this.font, cx + 58, cy, 50, 14, Component.literal(key));
             box.setMaxLength(6);
             box.setValue(c.colorHex(key));
             box.setResponder(text -> {
@@ -77,8 +78,20 @@ public class DirtyConfigScreen extends Screen {
             cy += rowH;
         }
 
+        // ---- styles ----
+        int bx = cx - 150;
+        for (String st : DirtyConfig.STYLES) {
+            String label = st.equals(c.style) ? "[" + st + "]" : st;
+            this.addRenderableWidget(Button.builder(Component.literal(label), b -> {
+                c.applyStyle(st);
+                c.save();
+                this.minecraft.gui.setScreen(new DirtyConfigScreen(this.parent));
+            }).bounds(bx, this.height - 46, 98, 16).build());
+            bx += 101;
+        }
+
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
-                .bounds(cx - 50, this.height - 28, 100, 20).build());
+                .bounds(cx - 50, this.height - 24, 100, 18).build());
     }
 
     @Override

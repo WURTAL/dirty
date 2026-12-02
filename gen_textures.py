@@ -1,5 +1,7 @@
-# Generates gray overlay masks (8 effects x 3 levels) at build time.
+# Generates gray overlay masks at build time.
 # The game tints them with the colors from the config, so the masks are gray, not colored.
+# Static: legs, belly, chest, stone, dust, soot (3 levels each).
+# Animated (4 frames, droplets and drips run down): wetlegs, wetbody, blood (3 levels x 4 frames).
 import math, os, random, struct, zlib
 
 W = H = 64
@@ -89,7 +91,6 @@ def cells_stone():
 def cells_dust():
     return [(x, y, 0.22) for y in range(H) for x in range(W)]
 
-# name, cells, seed, brightness range of the mask, alpha range
 SPECKLE = [
     ("legs",  cells_legs,  11, (0.70, 1.0),  (200, 240)),
     ("belly", cells_belly, 12, (0.70, 1.0),  (190, 235)),
@@ -107,7 +108,7 @@ for (name, fn, seed, (b0, b1), (a0, a1)) in SPECKLE:
                 img[y][x] = (*gray(b), a)
         save(img, f"{name}_{lvl}.png")
 
-# wet: faint dark haze + small bright droplets with short runs
+# ---- wet (animated): faint dark haze + droplets that run down, 4 frames ----
 def in_blocks(x, y):
     return any(x0 <= x < x1 and y0 <= y < y1 for (x0, y0, x1, y1) in LEG_BLOCKS)
 
@@ -117,19 +118,23 @@ for region in ("wetlegs", "wetbody"):
     rng = random.Random(21 if region == "wetlegs" else 22)
     want_legs = region == "wetlegs"
     pts = [(x, y) for y in range(H) for x in range(W) if in_blocks(x, y) == want_legs]
+    ptset = set(pts)
     rolls = {pt: rng.random() for pt in pts}
     for lvl in (1, 2, 3):
-        img = new()
-        for (x, y) in pts:
-            img[y][x] = (*gray(0.30), HAZE[lvl - 1])
-        for (x, y) in pts:
-            if rolls[(x, y)] < DROPS[lvl - 1]:
-                img[y][x] = (*gray(1.0), 135)
-                if (x, y + 1) in rolls and rolls[(x, y + 1)] >= DROPS[lvl - 1]:
-                    img[y + 1][x] = (*gray(1.0), 70)
-        save(img, f"{region}_{lvl}.png")
+        for f in range(4):
+            img = new()
+            for (x, y) in pts:
+                img[y][x] = (*gray(0.30), HAZE[lvl - 1])
+            for (x, y) in pts:
+                if rolls[(x, y)] < DROPS[lvl - 1]:
+                    yy = y + f                      # the droplet has moved down by f pixels
+                    if (x, yy) in ptset:
+                        img[yy][x] = (*gray(1.0), 135)
+                        if f > 0 and (x, yy - 1) in ptset:
+                            img[yy - 1][x] = (*gray(1.0), 70)   # wet trail above it
+            save(img, f"{region}_{lvl}_f{f}.png")
 
-# soot: smudgy patches over the whole body
+# ---- soot: smudgy patches over the whole body ----
 N = Noise(31)
 rng = random.Random(32)
 shade = {(x, y): rng.uniform(0.55, 1.0) for y in range(H) for x in range(W)}
@@ -141,7 +146,7 @@ for lvl, thr in ((1, 0.60), (2, 0.50), (3, 0.40)):
                 img[y][x] = (*gray(shade[(x, y)]), 190)
     save(img, f"soot_{lvl}.png")
 
-# blood: stains with short drips on torso, arms and legs (never on the head)
+# ---- blood (animated): stains on torso, arms and legs (never the head); drips grow down, 4 frames ----
 BODY_RECTS = [(16, 16, 40, 48), (40, 16, 56, 48), (32, 48, 48, 64), (48, 48, 64, 64),
               (0, 16, 16, 48), (16, 48, 32, 64), (0, 48, 16, 64)]
 def in_body(x, y):
@@ -155,15 +160,17 @@ for y in range(H):
         if in_body(x, y):
             cand[(x, y)] = (NB.fbm(x * 1.15, y * 1.15), rb.uniform(0.6, 1.0), rb.random(), rb.randint(2, 5))
 for lvl, thr in ((1, 0.66), (2, 0.57), (3, 0.48)):
-    img = new()
-    for (x, y), (n, sh, r, ln) in cand.items():
-        if n > thr:
-            img[y][x] = (*gray(sh), 225)
-            if r < 0.18:  # a drip running down
-                for k in range(1, ln + 1):
+    for f in range(4):
+        img = new()
+        for (x, y), (n, sh, r, ln) in cand.items():
+            if n > thr:
+                img[y][x] = (*gray(sh), 225)
+        for (x, y), (n, sh, r, ln) in cand.items():
+            if n > thr and r < 0.18:                 # a drip, longer in later frames
+                for k in range(1, min(ln, 1 + f) + 1):
                     yy = y + k
                     if (x, yy) in cand and img[yy][x][3] == 0:
                         img[yy][x] = (*gray(sh * 0.85), 190)
-    save(img, f"blood_{lvl}.png")
+        save(img, f"blood_{lvl}_f{f}.png")
 
 print("textures:", len(os.listdir(OUT)))

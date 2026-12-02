@@ -14,8 +14,9 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 /**
  * /dirtyskin gui                      - settings screen
  * /dirtyskin on | off                 - whole mod
- * /dirtyskin toggle <effect>          - dirt, belly, chest, wet, hit, stone, soot
- * /dirtyskin color <key> <RRGGBB>     - dirt, mud, sand, redsand, stone, soot, wet, hit   (hex without #)
+ * /dirtyskin style <name>             - realistic, cartoon, grime (also resets all colors to the style's palette)
+ * /dirtyskin toggle <effect>          - dirt, belly, chest, wet, hit, stone, soot, blood, particles, sounds
+ * /dirtyskin color <key> <RRGGBB>     - dirt, mud, sand, redsand, stone, soot, wet, hit, blood, blooddry (hex without #)
  * /dirtyskin status
  */
 public class DirtyCommands {
@@ -29,6 +30,11 @@ public class DirtyCommands {
                         .then(literal("on").executes(c -> master(c.getSource(), true)))
                         .then(literal("off").executes(c -> master(c.getSource(), false)))
                         .then(literal("status").executes(c -> status(c.getSource())))
+                        .then(literal("style")
+                                .then(argument("name", StringArgumentType.word())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(DirtyConfig.STYLES, b))
+                                        .executes(c -> style(c.getSource(),
+                                                StringArgumentType.getString(c, "name")))))
                         .then(literal("toggle")
                                 .then(argument("effect", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(DirtyConfig.EFFECTS, b))
@@ -60,6 +66,17 @@ public class DirtyCommands {
         return 1;
     }
 
+    private static int style(FabricClientCommandSource src, String name) {
+        if (!DirtyConfig.STYLES.contains(name)) {
+            say(src, "Unknown style. Available: " + String.join(", ", DirtyConfig.STYLES));
+            return 0;
+        }
+        DirtyConfig.INSTANCE.applyStyle(name);
+        DirtyConfig.INSTANCE.save();
+        say(src, "Style: " + name);
+        return 1;
+    }
+
     private static int toggle(FabricClientCommandSource src, String effect) {
         if (!DirtyConfig.EFFECTS.contains(effect)) {
             say(src, "Unknown effect. Available: " + String.join(", ", DirtyConfig.EFFECTS));
@@ -88,7 +105,7 @@ public class DirtyCommands {
 
     private static int status(FabricClientCommandSource src) {
         DirtyConfig c = DirtyConfig.INSTANCE;
-        say(src, "Dirty Skin: " + (c.enabled ? "ON" : "OFF"));
+        say(src, "Dirty Skin: " + (c.enabled ? "ON" : "OFF") + ", style " + c.style);
         StringBuilder fx = new StringBuilder("Effects: ");
         for (String e : DirtyConfig.EFFECTS) {
             fx.append(e).append(Boolean.TRUE.equals(c.effects.get(e)) ? "=on " : "=off ");
