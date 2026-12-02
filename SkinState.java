@@ -10,6 +10,8 @@ public class SkinState {
     public float dust;       // dust after taking damage
     public float stoneDust;  // light dust on legs from stone
     public float soot;       // soot after fire / lava
+    public float blood;      // blood stains after taking damage (stay for minutes)
+    public float bloodWet;   // 1 = fresh, 0 = dried (color goes from fresh to dried)
     public float lastHealth = -1f;
 
     // current dirt color; slowly blends toward the color of the ground you walk on

@@ -3,6 +3,7 @@ package com.example.dirtyskin;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
@@ -63,6 +64,18 @@ public class DirtySkinMod implements ClientModInitializer {
         return b.is(BlockTags.BASE_STONE_OVERWORLD) || b.is(BlockTags.STONE_BRICKS)
                 || b.is(Blocks.COBBLESTONE) || b.is(Blocks.MOSSY_COBBLESTONE)
                 || b.is(Blocks.COBBLED_DEEPSLATE) || b.is(Blocks.DEEPSLATE);
+    }
+
+    private static void spawnBlood(AbstractClientPlayer p, int count) {
+        BlockParticleOption drop = new BlockParticleOption(ParticleTypes.BLOCK,
+                Blocks.REDSTONE_BLOCK.defaultBlockState());
+        for (int i = 0; i < count; i++) {
+            p.level().addParticle(drop,
+                    p.getX() + (p.getRandom().nextDouble() - 0.5) * 0.5,
+                    p.getY() + 0.4 + p.getRandom().nextDouble() * 1.2,
+                    p.getZ() + (p.getRandom().nextDouble() - 0.5) * 0.5,
+                    0, 0, 0);
+        }
     }
 
     private static void tick(AbstractClientPlayer p) {
@@ -147,8 +160,23 @@ public class DirtySkinMod implements ClientModInitializer {
             float lost = s.lastHealth - hp;
             float strength = Math.min(1f, Math.max(0.2f, lost / 10f)); // 2 hp -> light, 10+ hp -> full
             s.dust = Math.max(s.dust, strength);
+            // blood: every hit adds a stain, it dries and then stays for a long time
+            s.blood = Math.min(1f, s.blood + Math.max(0.12f, lost / 10f));
+            s.bloodWet = 1f;
+            if (cfg.on("blood") && cfg.on("particles")) {
+                spawnBlood(p, Math.min(8, 2 + (int) lost));
+            }
         }
         s.lastHealth = hp;
         s.dust = Math.max(0f, s.dust - 0.01f); // ~5 sec
+
+        // --- BLOOD: dries in ~1 minute, fades over ~15 minutes, water washes it off ---
+        s.bloodWet = Math.max(0f, s.bloodWet - 1f / 1200f);
+        s.blood = Math.max(0f, s.blood - 0.00005f);
+        if (inWater) s.blood = Math.max(0f, s.blood - 0.002f);
+        if (s.bloodWet > 0.4f && s.blood > 0.25f && p.tickCount % 8 == 0
+                && cfg.on("blood") && cfg.on("particles")) {
+            spawnBlood(p, 1); // fresh blood drips
+        }
     }
 }

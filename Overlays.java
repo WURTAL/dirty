@@ -33,8 +33,20 @@ public final class Overlays {
         }
         if (!breast && c.on("stone")) add(out, "stone", c.colorRgb("stone"), s.stoneDust);
         if (c.on("soot")) add(out, "soot", c.colorRgb("soot"), s.soot);
+        if (!breast && c.on("blood")) {
+            int bloodRgb = lerp(c.colorRgb("blood"), c.colorRgb("blooddry"), 1f - s.bloodWet);
+            add(out, "blood", bloodRgb, s.blood);
+        }
         if (c.on("hit")) add(out, "dust", c.colorRgb("hit"), s.dust);
         return out;
+    }
+
+    private static int lerp(int a, int b, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+        int g = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+        int bl = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+        return (r << 16) | (g << 8) | bl;
     }
 
     /**

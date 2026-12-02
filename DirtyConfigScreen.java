@@ -31,8 +31,8 @@ public class DirtyConfigScreen extends Screen {
     protected void init() {
         DirtyConfig c = DirtyConfig.INSTANCE;
         int cx = this.width / 2;
-        int rowH = 21;
-        int top = 30;
+        int rowH = 19;
+        int top = 28;
 
         this.addRenderableWidget(new StringWidget(cx - 100, 10, 200, 12, this.title, this.font));
 

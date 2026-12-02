@@ -19,13 +19,14 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class DirtyConfig {
     public static final List<String> EFFECTS =
-            List.of("dirt", "belly", "chest", "wet", "hit", "stone", "soot");
+            List.of("dirt", "belly", "chest", "wet", "hit", "stone", "soot", "blood", "particles");
     public static final List<String> COLOR_KEYS =
-            List.of("dirt", "mud", "sand", "redsand", "stone", "soot", "wet", "hit");
+            List.of("dirt", "mud", "sand", "redsand", "stone", "soot", "wet", "hit", "blood", "blooddry");
 
     private static final Map<String, String> DEFAULT_COLORS = Map.of(
             "dirt", "6E4E30", "mud", "4B3B2B", "sand", "CDB97A", "redsand", "BE6B3C",
-            "stone", "9A9AA0", "soot", "202020", "wet", "5A8CD8", "hit", "8C8C92");
+            "stone", "9A9AA0", "soot", "202020", "wet", "5A8CD8", "hit", "8C8C92",
+            "blood", "A01616", "blooddry", "4A1B14");
 
     public static final int MAX_CHANNEL = 215;
 

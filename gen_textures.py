@@ -141,4 +141,29 @@ for lvl, thr in ((1, 0.60), (2, 0.50), (3, 0.40)):
                 img[y][x] = (*gray(shade[(x, y)]), 190)
     save(img, f"soot_{lvl}.png")
 
+# blood: stains with short drips on torso, arms and legs (never on the head)
+BODY_RECTS = [(16, 16, 40, 48), (40, 16, 56, 48), (32, 48, 48, 64), (48, 48, 64, 64),
+              (0, 16, 16, 48), (16, 48, 32, 64), (0, 48, 16, 64)]
+def in_body(x, y):
+    return any(x0 <= x < x1 and y0 <= y < y1 for (x0, y0, x1, y1) in BODY_RECTS)
+
+NB = Noise(41)
+rb = random.Random(42)
+cand = {}
+for y in range(H):
+    for x in range(W):
+        if in_body(x, y):
+            cand[(x, y)] = (NB.fbm(x * 1.15, y * 1.15), rb.uniform(0.6, 1.0), rb.random(), rb.randint(2, 5))
+for lvl, thr in ((1, 0.66), (2, 0.57), (3, 0.48)):
+    img = new()
+    for (x, y), (n, sh, r, ln) in cand.items():
+        if n > thr:
+            img[y][x] = (*gray(sh), 225)
+            if r < 0.18:  # a drip running down
+                for k in range(1, ln + 1):
+                    yy = y + k
+                    if (x, yy) in cand and img[yy][x][3] == 0:
+                        img[yy][x] = (*gray(sh * 0.85), 190)
+    save(img, f"blood_{lvl}.png")
+
 print("textures:", len(os.listdir(OUT)))
