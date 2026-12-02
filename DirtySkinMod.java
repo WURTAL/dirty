@@ -17,6 +17,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -41,6 +42,17 @@ public class DirtySkinMod implements ClientModInitializer {
     /** Animated overlay mask: effect name + level (1..3) + frame (0..3). */
     public static Identifier textureFrame(String base, int level, int frame) {
         return named(base + "_" + level + "_f" + frame);
+    }
+
+    /** One of the 11 blood masks (idx 0..10). */
+    public static Identifier bloodMask(int idx) {
+        return named("bloodmask_" + idx);
+    }
+
+    private static void washBlood(SkinState s, float amount) {
+        for (SkinState.Wound w : s.wounds) {
+            w.amount -= amount;
+        }
     }
 
     private static Identifier named(String name) {
@@ -215,7 +227,7 @@ public class DirtySkinMod implements ClientModInitializer {
             s.chestDirt = Math.max(0f, s.chestDirt - 0.01f);
             s.stoneDust = Math.max(0f, s.stoneDust - 0.01f);
             s.soot = Math.max(0f, s.soot - 0.006f);
-            s.blood = Math.max(0f, s.blood - 0.002f);
+            washBlood(s, 0.002f);
         } else {
             // leaving the water: a burst of splashes
             if (s.wasInWater && particles) {
@@ -236,7 +248,7 @@ public class DirtySkinMod implements ClientModInitializer {
                 s.chestDirt = Math.max(0f, s.chestDirt - 0.0015f);
                 s.stoneDust = Math.max(0f, s.stoneDust - 0.002f);
                 s.soot = Math.max(0f, s.soot - 0.0008f);
-                s.blood = Math.max(0f, s.blood - 0.0004f);
+                washBlood(s, 0.0004f);
             } else {
                 s.wetLegs = Math.max(0f, s.wetLegs - 0.0015f * dry); // ~30 sec to dry
                 s.wetBody = Math.max(0f, s.wetBody - 0.0015f * dry);
@@ -267,8 +279,11 @@ public class DirtySkinMod implements ClientModInitializer {
             float strength = Math.min(1f, Math.max(0.2f, lost / 10f)); // 2 hp -> light, 10+ hp -> full
             s.dust = Math.max(s.dust, strength);
             // blood: every hit adds a stain, it dries and then stays for a long time
-            s.blood = Math.min(1f, s.blood + Math.max(0.12f, lost / 10f));
-            s.bloodWet = 1f;
+            SkinState.Wound w = new SkinState.Wound();
+            w.mask = p.getRandom().nextInt(11);
+            w.amount = Math.min(1f, 0.45f + lost / 10f);
+            s.wounds.add(w);
+            if (s.wounds.size() > 4) s.wounds.remove(0);
             if (cfg.on("blood") && particles) {
                 spawnBlood(p, Math.min(8, 2 + (int) lost));
             }
@@ -277,10 +292,15 @@ public class DirtySkinMod implements ClientModInitializer {
         s.dust = Math.max(0f, s.dust - 0.01f); // ~5 sec
 
         // --- BLOOD: dries in ~1 minute, fades over ~15 minutes ---
-        s.bloodWet = Math.max(0f, s.bloodWet - 1f / 1200f);
-        s.blood = Math.max(0f, s.blood - 0.00005f * fade);
-        if (s.bloodWet > 0.4f && s.blood > 0.25f && p.tickCount % 8 == 0
-                && cfg.on("blood") && particles) {
+        boolean freshWound = false;
+        for (Iterator<SkinState.Wound> it = s.wounds.iterator(); it.hasNext(); ) {
+            SkinState.Wound w = it.next();
+            w.wet = Math.max(0f, w.wet - 1f / 1200f);
+            w.amount -= 0.00005f * fade;
+            if (w.wet > 0.4f && w.amount > 0.25f) freshWound = true;
+            if (w.amount <= 0.02f) it.remove();
+        }
+        if (freshWound && p.tickCount % 8 == 0 && cfg.on("blood") && particles) {
             spawnBlood(p, 1); // fresh blood drips
         }
     }

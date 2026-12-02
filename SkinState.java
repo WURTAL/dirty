@@ -10,8 +10,14 @@ public class SkinState {
     public float dust;       // dust after taking damage
     public float stoneDust;  // light dust on legs from stone
     public float soot;       // soot after fire / lava
-    public float blood;      // blood stains after taking damage (stay for minutes)
-    public float bloodWet;   // 1 = fresh, 0 = dried
+    /** Every hit adds a wound: its own random blood mask, drying and fading on its own. */
+    public static final class Wound {
+        public int mask;          // 0..10, which of the 11 blood masks
+        public float amount;      // strength, fades over minutes
+        public float wet = 1f;    // 1 = fresh, 0 = dried
+    }
+
+    public final java.util.ArrayList<Wound> wounds = new java.util.ArrayList<>();
     public float lastHealth = -1f;
 
     public int animSeed;     // keeps animations of different players out of sync

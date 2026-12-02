@@ -44,9 +44,12 @@ public final class Overlays {
         if (!breast && c.on("stone")) add(out, "stone", c.colorRgb("stone"), s.stoneDust, -1);
         if (c.on("soot")) add(out, "soot", c.colorRgb("soot"), s.soot, -1);
         if (!breast && c.on("blood")) {
-            int bloodRgb = lerp(c.colorRgb("blood"), c.colorRgb("blooddry"), 1f - s.bloodWet);
-            // fresh blood keeps dripping, dried blood stands still
-            add(out, "blood", bloodRgb, s.blood, s.bloodWet > 0.2f ? frame : 0);
+            // each wound has its own mask and dries on its own: fresh color -> dried color
+            for (SkinState.Wound w : s.wounds) {
+                int bloodRgb = lerp(c.colorRgb("blood"), c.colorRgb("blooddry"), 1f - w.wet);
+                float a = Math.max(0f, Math.min(1f, w.amount * 1.4f));
+                if (a > 0.02f) out.add(new Overlay(DirtySkinMod.bloodMask(w.mask), bloodRgb, a));
+            }
         }
         if (c.on("hit")) add(out, "dust", c.colorRgb("hit"), s.dust, -1);
         return out;

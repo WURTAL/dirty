@@ -5,6 +5,7 @@
   "name": "Dirty Skin",
   "description": "Dirt on legs and belly, wet look after water, gray dust when hit.",
   "authors": [],
+  "contributors": ["blagoslav (Adaptive Skin Weathering: blood masks, LGPL-3.0-or-later)"],
   "environment": "client",
   "entrypoints": {
     "client": ["com.example.dirtyskin.DirtySkinMod"]
