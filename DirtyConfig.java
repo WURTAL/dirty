@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DirtyConfig {
     public static final List<String> EFFECTS = List.of(
             "dirt", "belly", "chest", "wet", "hit", "stone", "soot", "blood", "sweat",
-            "breath", "particles", "sounds");
+            "breath", "particles", "sounds", "body");
     public static final List<String> COLOR_KEYS = List.of(
             "dirt", "mud", "sand", "redsand", "stone", "soot", "wet", "hit", "blood", "blooddry", "sweat");
     public static final List<String> STYLES = List.of("realistic", "cartoon", "grime");
@@ -52,6 +52,8 @@ public class DirtyConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public boolean enabled = true;
+    /** First-person body: it fades in when you look down further than this many degrees below the horizon. */
+    public float bodyStartPitch = 40f;
     public String style = "realistic";
     public Map<String, Boolean> effects = new LinkedHashMap<>();
     public Map<String, String> colors = new LinkedHashMap<>();
@@ -82,6 +84,7 @@ public class DirtyConfig {
         if (colors == null) colors = new LinkedHashMap<>();
         if (parsed == null) parsed = new ConcurrentHashMap<>();
         if (style == null || !STYLES.contains(style)) style = "realistic";
+        if (bodyStartPitch < 0f || bodyStartPitch > 89f) bodyStartPitch = 40f;
         for (String e : EFFECTS) {
             effects.putIfAbsent(e, true);
         }

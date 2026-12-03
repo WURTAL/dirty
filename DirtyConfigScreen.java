@@ -32,8 +32,8 @@ public class DirtyConfigScreen extends Screen {
     protected void init() {
         DirtyConfig c = DirtyConfig.INSTANCE;
         int cx = this.width / 2;
-        int rowH = 15;
-        int top = 24;
+        int rowH = 14;
+        int top = 22;
 
         this.addRenderableWidget(new StringWidget(cx - 100, 8, 200, 12, this.title, this.font));
 
@@ -43,7 +43,7 @@ public class DirtyConfigScreen extends Screen {
             c.enabled = !c.enabled;
             c.save();
             b.setMessage(onOff("Mod", c.enabled));
-        }).bounds(cx - 150, y, 140, 14).build();
+        }).bounds(cx - 150, y, 140, 13).build();
         this.addRenderableWidget(master);
         y += rowH;
 
@@ -53,7 +53,7 @@ public class DirtyConfigScreen extends Screen {
                 c.effects.put(effect, now);
                 c.save();
                 b.setMessage(onOff(effect, now));
-            }).bounds(cx - 150, y, 140, 14).build();
+            }).bounds(cx - 150, y, 140, 13).build();
             this.addRenderableWidget(btn);
             y += rowH;
         }

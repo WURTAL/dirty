@@ -3,6 +3,16 @@
   "minVersion": "0.8",
   "package": "com.example.dirtyskin.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["LivingEntityRendererMixin", "FemaleGenderLayerMixin"],
+  "client": [
+    "LivingEntityRendererMixin",
+    "FemaleGenderLayerMixin",
+    "LevelExtractorMixin",
+    "HumanoidModelMixin",
+    "AvatarRendererMixin",
+    "ItemInHandLayerMixin",
+    "CustomHeadLayerMixin",
+    "WingsLayerMixin",
+    "StuckInBodyLayerMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
