@@ -44,7 +44,7 @@ public final class Overlays {
         if (!breast && c.on("stone")) add(out, "stone", c.colorRgb("stone"), s.stoneDust, -1);
         if (c.on("soot")) add(out, "soot", c.colorRgb("soot"), s.soot, -1);
         if (!breast && c.on("sweat")) add(out, "sweat", c.colorRgb("sweat"), s.sweat, s.sweat > 0.25f ? frame : 0);
-        if (!breast && c.on("blood")) {
+        if (c.on("blood")) {
             // each wound has its own mask and dries on its own: fresh color -> dried color
             for (SkinState.Wound w : s.wounds) {
                 int bloodRgb = lerp(c.colorRgb("blood"), c.colorRgb("blooddry"), 1f - w.wet);
